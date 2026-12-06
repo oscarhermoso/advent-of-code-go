@@ -30,7 +30,6 @@ func main() {
 }
 
 func part1(input string) (ans int) {
-
 	for _, line := range strings.Split(input, "\n") {
 		found := false
 		i := 1
@@ -58,9 +57,31 @@ func part1(input string) (ans int) {
 	return ans
 }
 
-func part2(input string) int {
-	parsed := strings.Split(input, "\n")
-	_ = parsed
+func part2(input string) (ans int) {
+	splitInput := strings.Split(input, "\n")
+	line := strings.Join(splitInput, "")
 
-	return 0
+	found := false
+	i := 1
+	for !found {
+		pattern := []rune(line[:i])
+
+		for j, char := range line {
+			if char == '?' || char == pattern[j%len(pattern)] {
+				// okay
+			} else if pattern[j%len(pattern)] == '?' {
+				pattern[j%len(pattern)] = char
+			} else {
+				i += 1
+				break
+			}
+			if j == len(line)-1 {
+				found = true
+				ans += len(pattern)
+			}
+		}
+
+	}
+
+	return ans
 }
