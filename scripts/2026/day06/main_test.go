@@ -42,12 +42,12 @@ func Test_part2(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
-		want  int
+		want  string
 	}{
 		{
 			name:  "example",
 			input: example,
-			want:  0,
+			want:  "12,22",
 		},
 		// {
 		// 	name:  "actual",

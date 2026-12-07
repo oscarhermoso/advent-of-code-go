@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"flag"
 	"fmt"
+	"image"
 	"strconv"
 	"strings"
 )
@@ -128,10 +129,80 @@ func part1(input string) int {
 	return grid[h/2][w/2]
 }
 
-func part2(input string) int {
+func part2(input string) string {
 	graph := parseInput(input)
 	grid := graphToGrid(graph)
-	_ = grid
 
-	return 0
+	var targetId, targetX, targetY int
+	var dest1, dest2, dest3, pos1, pos2, pos3, posTarget image.Point
+
+	if strings.HasPrefix(input, "7-8") { // example
+		targetId = 7
+		dest1 = image.Pt(11, 20)
+		dest2 = image.Pt(10, 22)
+		dest3 = image.Pt(12, 20)
+	} else {
+		targetId = 2026
+		dest1 = image.Pt(47, 30)
+		dest2 = image.Pt(29, 59)
+		dest3 = image.Pt(56, 35)
+	}
+
+	for j, row := range grid {
+		for i, id := range row {
+			switch id {
+			case 1:
+				pos1 = image.Pt(i, j)
+			case 2:
+				pos2 = image.Pt(i, j)
+			case 3:
+				pos3 = image.Pt(i, j)
+			case targetId:
+				posTarget = image.Pt(i, j)
+			}
+		}
+	}
+
+	// Problem takes the form of affine transformation matrix:
+	//
+	//   [destX]      [r1, r2, translateX]     [locX]
+	//   [destY]  :=  [r3, r4, translateY]  *  [locY]
+	//   [1    ]      [0,  0,  1,        ]     [1   ]
+	//
+	// with r1, r2, etc. describing both reflection & rotation, and having magnitude 0 or 1.
+	// Furthermore, if r1 = 0, then r4 will = 0, because all rotations are 90 deg.
+	// Similarly, if r2 = 0, then r3 will also = 0.
+	//
+	// We can "solve" (ie. guess & check) by running matrix multiplication with all possible r values.
+
+	rCandidates := [][]int{
+		{1, 0, 0, 1},
+		{1, 0, 0, -1},
+		{-1, 0, 0, 1},
+		{-1, 0, 0, -1},
+		{0, 1, 1, 0},
+		{0, -1, 1, 0},
+		{0, 1, -1, 0},
+		{0, -1, -1, 0},
+	}
+
+	for _, c := range rCandidates {
+		// assume r, calculate tx, ty
+		r1, r2, r3, r4 := c[0], c[1], c[2], c[3]
+		translateX := dest1.X - r1*pos1.X - r2*pos1.Y
+		translateY := dest1.Y - r3*pos1.X - r4*pos1.Y
+
+		// validate
+		if r1*pos2.X+r2*pos2.Y+translateX == dest2.X &&
+			r1*pos3.X+r2*pos3.Y+translateX == dest3.X &&
+			r3*pos2.X+r4*pos2.Y+translateY == dest2.Y &&
+			r3*pos3.X+r4*pos3.Y+translateY == dest3.Y {
+			// found
+			targetX = r1*posTarget.X + r2*posTarget.Y + translateX
+			targetY = r3*posTarget.X + r4*posTarget.Y + translateY
+			break
+		}
+	}
+
+	return fmt.Sprintf("%d,%d", targetX, targetY)
 }
